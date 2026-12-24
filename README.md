@@ -44,3 +44,7 @@ The production build must be opened through a web server, not as a local file.
 ## Adding a component
 
 Add an entry to `src/data/parts.ts`. Compatibility follows from its specs (socket, memory type, length, connectors).
+
+## License
+
+[MIT](LICENSE)
