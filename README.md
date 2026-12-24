@@ -2,6 +2,8 @@
 
 A browser game that teaches PC assembly, from an empty case to the first boot. English and Arabic.
 
+**[Play it in your browser](https://bouazizfortas95.github.io/pc-building-simulator/)**
+
 ## Screenshots
 
 ![A finished ATX build](docs/screenshots/finished-build.jpg)
