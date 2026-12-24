@@ -12,18 +12,18 @@
 
 ## لقطات من اللعبة
 
-![حاسوب ATX مكتمل التجميع](docs/screenshots/finished-build.jpg)
+![حاسوب ATX مكتمل التجميع](docs/screenshots/ar/finished-build.jpg)
 
 | | |
 | --- | --- |
-| ![تركيب الذاكرة](docs/screenshots/install-memory.jpg) تركيب الذاكرة | ![شرح خطأ في التركيب](docs/screenshots/error-explanation.jpg) شرح لكل خطأ |
-| ![العرض المفكّك](docs/screenshots/exploded-view.jpg) عرض مفكّك | ![حاسوب Mini-ITX بتبريد مائي](docs/screenshots/mini-itx-liquid-cooling.jpg) حاسوب Mini-ITX بتبريد مائي |
-| ![شاشة BIOS](docs/screenshots/bios.jpg) شاشة BIOS | ![الإقلاع الأول](docs/screenshots/first-boot.jpg) الإقلاع الأول |
-| ![وضع كشف الأعطال](docs/screenshots/troubleshooting.jpg) كشف الأعطال | ![نتيجة الامتحان](docs/screenshots/examination.jpg) الامتحان |
+| ![تركيب الذاكرة](docs/screenshots/ar/install-memory.jpg) تركيب الذاكرة | ![شرح خطأ في التركيب](docs/screenshots/ar/error-explanation.jpg) شرح لكل خطأ |
+| ![العرض المفكّك](docs/screenshots/ar/exploded-view.jpg) عرض مفكّك | ![حاسوب Mini-ITX بتبريد مائي](docs/screenshots/ar/mini-itx-liquid-cooling.jpg) حاسوب Mini-ITX بتبريد مائي |
+| ![شاشة BIOS](docs/screenshots/ar/bios.jpg) شاشة BIOS | ![الإقلاع الأول](docs/screenshots/ar/first-boot.jpg) الإقلاع الأول |
+| ![وضع كشف الأعطال](docs/screenshots/ar/troubleshooting.jpg) كشف الأعطال | ![نتيجة الامتحان](docs/screenshots/ar/examination.jpg) الامتحان |
 
-![أكاديمية القطع](docs/screenshots/academy.jpg)
+![أكاديمية القطع](docs/screenshots/ar/academy.jpg)
 
-<img src="docs/screenshots/mobile-arabic.jpg" width="280" alt="واجهة الهاتف بالعربية"> <img src="docs/screenshots/mobile.jpg" width="280" alt="واجهة الهاتف بالإنجليزية">
+<img src="docs/screenshots/ar/mobile.jpg" width="280" alt="واجهة الهاتف بالعربية">
 
 ## التشغيل
 

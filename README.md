@@ -19,7 +19,7 @@ A browser game that teaches PC assembly, from an empty case to the first boot. E
 
 ![Component Academy](docs/screenshots/academy.jpg)
 
-<img src="docs/screenshots/mobile.jpg" width="280" alt="Phone layout"> <img src="docs/screenshots/mobile-arabic.jpg" width="280" alt="Phone layout in Arabic">
+<img src="docs/screenshots/mobile.jpg" width="280" alt="Phone layout"> <img src="docs/screenshots/ar/mobile.jpg" width="280" alt="Phone layout in Arabic">
 
 ## Run
 
