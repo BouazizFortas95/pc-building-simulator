@@ -88,11 +88,19 @@ export function HeldBar() {
   const T = useT(), name = useItem();
   const h = useGame((s) => s.held);
   const { rotate, hold, demo } = useGame();
+  const mode = useGame((s) => s.session?.mode);
   if (!h) return null;
+  const cat = h.item === BOARD_ASSEMBLY ? 'board' : part(h.item).cat;
+  // Examination and challenge do not reveal whether the part is aligned.
+  const guide = !demo && mode !== 'exam' && mode !== 'challenge';
+  const turnIt = guide && h.rot !== 0;
+  const hint = turnIt ? (cat === 'cpu' ? T.ui.turnCpu : cat === 'ram' ? T.ui.turnRam : T.ui.turnAny)
+    : guide && (cat === 'cpu' || cat === 'ram') ? T.ui.aligned
+    : h.turn ? fill(T.ui.rotated, { deg: h.turn }) : T.ui.dragHint;
   return <div data-panel className="rise absolute inset-x-2 bottom-2 z-20 mx-auto flex max-w-lg items-center gap-2 rounded-lg border border-sel bg-panel p-2">
     <Thumb id={h.item === BOARD_ASSEMBLY ? useGame.getState().session!.build.board!.id : h.item} className="size-11 shrink-0" />
-    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{name(h.item)}</p><p className="text-xs leading-snug text-mute">{h.turn ? fill(T.ui.rotated, { deg: h.turn }) : T.ui.dragHint}</p></div>
-    {!demo && <><button className="btn" onClick={rotate} title="R"><Icon n="rotate" className="size-4.5" /><span className="max-sm:sr-only">{T.ui.rotate}</span></button>
+    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{name(h.item)}</p><p className={`text-xs leading-snug ${turnIt ? 'text-wait' : 'text-mute'}`}>{hint}</p></div>
+    {!demo && <><button className={`${turnIt ? 'btn-main min-h-10! px-3.5! py-1.5! text-sm!' : 'btn'} shrink-0`} onClick={rotate} title="R"><Icon n="rotate" className="size-4.5" /><span className="max-sm:sr-only">{T.ui.rotate}</span></button>
       <button className="icon-btn" onClick={() => hold(null)} aria-label={T.ui.drop} title={`${T.ui.drop} (Esc)`}><Icon n="close" /></button></>}
   </div>;
 }
@@ -123,15 +131,24 @@ export const Explain = ({ code, p }: { code: string; p: Record<string, string | 
   const x = errText(lang, code, p);
   return <dl className="space-y-3 text-[15px] leading-relaxed">{[T.ui.what, T.ui.whyWrong, T.ui.correct, T.ui.fix].map((h, i) => <div key={h}><dt className="text-[13px] font-semibold text-mute">{h}</dt><dd className={i === 3 ? 'font-medium' : ''}>{x[i]}</dd></div>)}</dl>;
 };
+/** Mistakes that are fixed by turning the part that is still in the player's hand. */
+const TURN_CODES = ['cpuRot', 'ramNotch', 'm2Key', 'boardRot', 'driveRot', 'psuRot', 'gpuRot', 'fanRot'];
 export function ErrorCard() {
   const T = useT();
   const c = useGame((s) => s.card);
+  const held = useGame((s) => s.held);
   if (!c) return null;
+  const close = () => useGame.getState().set({ card: null });
+  const turn = !!held && TURN_CODES.includes(c.code);
   const bad = c.tone === 'bad';
   return <div role="alertdialog" aria-label={bad ? T.ui.errTitle : T.ui.warnTitle} data-panel className={`rise panel absolute inset-x-2 bottom-2 z-40 mx-auto max-h-[calc(100%-1rem)] max-w-lg overflow-y-auto rounded-xl border-2 p-4 ${bad ? 'border-bad' : 'border-wait'}`}>
     <h2 className={`mb-3 flex items-center gap-2 text-lg font-semibold ${bad ? 'text-bad' : 'text-wait'}`}><Icon n="warn" />{bad ? T.ui.errTitle : T.ui.warnTitle}</h2>
     <Explain code={c.code} p={c.p} />
-    <button autoFocus className="btn-main mt-4 w-full" onClick={() => useGame.getState().set({ card: null })}>{T.ui.gotIt}</button>
+    {/* The card covers the held-part bar, so the fix has to be available here too. */}
+    <div className="mt-4 flex gap-2">
+      {turn && <button autoFocus className="btn-main flex-1" onClick={() => { useGame.getState().rotate(); close(); }}><Icon n="rotate" className="size-4.5" />{T.ui.rotate}</button>}
+      <button autoFocus={!turn} className={`${turn ? 'btn min-h-11!' : 'btn-main'} flex-1`} onClick={close}>{T.ui.gotIt}</button>
+    </div>
   </div>;
 }
 
