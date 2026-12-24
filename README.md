@@ -1,3 +1,5 @@
+**English** | [العربية](README.ar.md)
+
 # PC Building Simulator
 
 A browser game that teaches PC assembly, from an empty case to the first boot. English and Arabic.
