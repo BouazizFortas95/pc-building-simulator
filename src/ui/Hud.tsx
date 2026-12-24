@@ -99,7 +99,7 @@ export function HeldBar() {
     : h.turn ? fill(T.ui.rotated, { deg: h.turn }) : T.ui.dragHint;
   return <div data-panel className="rise absolute inset-x-2 bottom-2 z-20 mx-auto flex max-w-lg items-center gap-2 rounded-lg border border-sel bg-panel p-2">
     <Thumb id={h.item === BOARD_ASSEMBLY ? useGame.getState().session!.build.board!.id : h.item} className="size-11 shrink-0" />
-    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{name(h.item)}</p><p className={`text-xs leading-snug ${turnIt ? 'text-wait' : 'text-mute'}`}>{hint}</p></div>
+    <div className="min-w-0 flex-1"><p dir="auto" className="truncate text-sm font-semibold rtl:text-right">{name(h.item)}</p><p className={`text-xs leading-snug ${turnIt ? 'text-wait' : 'text-mute'}`}>{hint}</p></div>
     {!demo && <><button className={`${turnIt ? 'btn-main min-h-10! px-3.5! py-1.5! text-sm!' : 'btn'} shrink-0`} onClick={rotate} title="R"><Icon n="rotate" className="size-4.5" /><span className="max-sm:sr-only">{T.ui.rotate}</span></button>
       <button className="icon-btn" onClick={() => hold(null)} aria-label={T.ui.drop} title={`${T.ui.drop} (Esc)`}><Icon n="close" /></button></>}
   </div>;

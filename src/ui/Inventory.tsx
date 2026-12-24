@@ -38,7 +38,7 @@ export function Inventory() {
     <div ref={list} role="tabpanel" className="flex min-h-0 min-w-0 flex-1 gap-1.5 overflow-auto p-1.5 max-md:h-[112px] md:flex-col">
       {items.map((p) => <Card key={p.id} id={p.id} title={name(p.id)} sub={brief(p, T)} star={want === p.id} />)}
       {active === 'installed' && (keys.length ? keys.map((k) => <button key={k.key} onClick={() => useGame.getState().set({ info: k, card: null })} className="flex shrink-0 items-center gap-3 rounded-lg p-2 text-start hover:bg-raise max-md:w-52">
-        <Thumb id={k.item} className="size-11 shrink-0" /><span className="min-w-0"><span className="block truncate text-sm font-medium">{name(k.item)}</span><span className="block truncate text-xs text-mute">{keyName(lang, k.key)}</span></span>
+        <Thumb id={k.item} className="size-11 shrink-0" /><span className="min-w-0">{/* English names keep their beginning when shortened in the Arabic layout. */}<span dir="auto" className="block truncate text-sm font-medium rtl:text-right">{name(k.item)}</span><span className="block truncate text-xs text-mute">{keyName(lang, k.key)}</span></span>
       </button>) : <p className="p-3 text-sm text-mute">{T.ui.installedNone}</p>)}
     </div>
   </section>;
