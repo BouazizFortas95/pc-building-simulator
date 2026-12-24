@@ -1,0 +1,38 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-head: 'IBM Plex Sans Condensed', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  /* Neutrals. Colour is reserved for the four states below. */
+  --color-ink: #121416; --color-panel: #1a1d20; --color-raise: #24282c; --color-line: #353a40;
+  --color-bone: #ece7dc; --color-mute: #a5a79f;
+  --color-ok: #3ecf72; --color-bad: #ff6a5c; --color-wait: #f0b429; --color-sel: #5cabff;
+}
+html, body, #root { height: 100%; overscroll-behavior: none; }
+body { margin: 0; background: var(--color-ink); color: var(--color-bone); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, .head { font-family: var(--font-head); text-wrap: balance; }
+[dir='rtl'] h1, [dir='rtl'] h2, [dir='rtl'] h3, [dir='rtl'] .head { line-height: 1.35; }
+button { cursor: pointer; } button:disabled { cursor: not-allowed; opacity: 0.45; }
+:focus-visible { outline: 2px solid var(--color-sel); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: #4a5057 transparent; }
+
+@layer components {
+  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-line bg-raise px-3.5 py-1.5 text-sm font-medium text-bone transition-colors hover:border-mute; }
+  .btn-main { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-bone px-5 py-2 text-[15px] font-semibold text-ink transition-colors hover:bg-white; }
+  .icon-btn { @apply grid size-10 shrink-0 place-items-center rounded-md text-bone transition-colors hover:bg-raise; }
+  .panel { @apply bg-panel; }
+}
+.marker { position: absolute; left: 0; top: 0; will-change: transform; }
+.marker-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; border: 2.5px solid var(--c); background: rgb(18 20 22 / 0.55); transition: scale 0.15s; }
+.marker-dot::after { content: ''; width: 9px; height: 9px; border-radius: 999px; background: var(--c); }
+.marker:hover .marker-dot, .marker[data-hover='true'] .marker-dot { scale: 1.25; }
+.marker[data-next='true'] .marker-dot { animation: ping 1.5s ease-out infinite; }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 70%, transparent); } 100% { box-shadow: 0 0 0 20px transparent; } }
+@keyframes rise { from { opacity: 0; translate: 0 10px; } }
+.rise { animation: rise 0.24s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* Game layout: real regions instead of overlays, so the 3D view is always centred in what is visible. */
+.game { display: grid; height: 100dvh; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: 'top' 'view' 'parts'; }
+@media (min-width: 768px) { .game { grid-template: auto minmax(0, 1fr) / 320px minmax(0, 1fr); grid-template-areas: 'top top' 'parts view'; } }
+@media (min-width: 1180px) { .game { grid-template: auto minmax(0, 1fr) / 340px minmax(0, 1fr) 340px; grid-template-areas: 'top top top' 'parts view side'; } }
