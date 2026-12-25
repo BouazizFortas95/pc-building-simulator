@@ -8,7 +8,7 @@ import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
 import '@fontsource/ibm-plex-sans-arabic/700.css';
 import './index.css';
-import { Component, lazy, StrictMode, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Component, lazy, StrictMode, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useGame } from './store/game';
 import { useT } from './ui/common';
@@ -44,6 +44,8 @@ function App() {
   const [gl] = useState(hasWebGL);
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = T.ui.title; }, [lang, T]);
   useEffect(() => setAudio(sound, music), [sound, music]);
+  // Screens share one page, so without this a new one would open as far down as the last one was scrolled.
+  useLayoutEffect(() => { scrollTo(0, 0); }, [screen]);
   if (!gl) return <Crash text={T.ui.webgl} />;
   return <Guard fallback={<Crash text={T.ui.crash} />}>
     <Suspense fallback={<Loading />}>
