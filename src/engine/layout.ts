@@ -128,6 +128,7 @@ export function pose(b: Build, id: string): Pose | null {
       const f = C.fans[arg];
       return f ? P('case', f.p, arg === 'rear' ? [1, 0, 0.5] : [-1, 0, 0.5], [0.26, 1.2, 1.2]) : null;
     }
+    if (id === 'ident:case') return P('case', [C.w * 0.5, C.h, C.d / 2], [0, 1, 0], [0.3, 0.05, 0.3]);
     if (id === 'power') return P('case', C.button, [0, 1, 0], [0.2, 0.05, 0.2]);
     if (id === 'route') return P('case', [C.board[0] + (L?.w ?? 2.44) + 0.25, C.h * 0.46, 0.2], [0, 0, 1], [0.3, 0.3, 0.1]);
     if (kind === 'covers' && L) {
@@ -157,6 +158,7 @@ export function pose(b: Build, id: string): Pose | null {
     const s = L.pcie.find((q) => q.id === arg);
     return s ? P('board', [0, s.y, 0.1], [0, 0, 1], [2.4, 0.12, 1.2]) : null;
   }
+  if (id === 'ident:board') return at([L.w * 0.8, -L.h * 0.95], 0.05, [0.3, 0.3, 0.1]);
   if (id === 'ident:pcie') return at([1, L.pcie[0].y], 0.1, [0.9, 0.1, 0.1]);
   if (id === 'sc:board') return at(L.holes[L.holes.length - 2], 0.05, [0.12, 0.12, 0.08]);
   if (id === 'board:pickup') return at([L.w - 0.3, L.pcie[0].y - 0.02], 0.3, [0.2, 0.2, 0.1]);

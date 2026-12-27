@@ -14,6 +14,12 @@ export interface BootResult {
   display: boolean; lines: BootLine[]; cpuTemp: number;
 }
 
+/** The stages of `simulateBoot`, in order, with the failures that stop each one. */
+export const BOOT_CHAIN: { id: string; fails: BootFail[] }[] = [
+  { id: 'power', fails: ['dead'] }, { id: 'cpu', fails: ['cpu'] }, { id: 'memory', fails: ['dram'] }, { id: 'graphics', fails: ['vga'] },
+  { id: 'cooling', fails: ['thermal', 'fan', 'pump'] }, { id: 'load', fails: ['power'] }, { id: 'drive', fails: ['noboot'] },
+];
+
 /**
  * Walks the real power-on order: standby power -> CPU -> memory -> graphics -> cooling checks -> load -> boot device.
  * The first stage that cannot pass stops the sequence, exactly like the debug LEDs on a motherboard.

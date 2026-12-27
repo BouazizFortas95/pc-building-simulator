@@ -34,10 +34,16 @@ export function locParams(lang: Lang, p: Params): Params {
     if (typeof v !== 'string') return [k, v];
     if (k === 'socket') return [k, socketName(lang, v)];
     if (k === 'item') return [k, itemName(lang, v)];
+    if (k === 'part') return [k, dicts[lang].topics[v]?.[0] ?? v];
     if (k === 'first') return [k, v.split(',').map((x) => keyName(lang, x)).join(sep)];
     const id = idByName.get(v);
     return [k, id ? itemName(lang, id) : v];
   }));
 }
+/** Names the steps the game has done, or only counts them when the list would be too long to read. */
+export const doneForYou = (lang: Lang, steps: string[]) => {
+  const D = dicts[lang];
+  return steps.length > 3 ? fill(D.ui.tDidMany, { n: steps.length }) : fill(D.ui.tDid, { list: steps.map((s) => (lang === 'ar' ? `«${D.steps[s][0]}»` : `“${D.steps[s][0]}”`)).join(lang === 'ar' ? '، ' : ', ') });
+};
 export const okText = (lang: Lang, code: string, p: Params) => fill(dicts[lang].ok[code] ?? code, locParams(lang, p));
 export const errText = (lang: Lang, code: string, p: Params): Four => dicts[lang].err[code].map((s) => fill(s, locParams(lang, p))) as Four;

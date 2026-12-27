@@ -1,8 +1,9 @@
 import type { Action, Build, Cat } from './types';
 import { emptyBuild } from './types';
-import { CONNECTORS, partAs, partsOf, type Group, type Kit } from '../data/parts';
+import { CONNECTORS, partAs, partsOf, TIER_KIT, type Group, type Kit, type ProgressionTier } from '../data/parts';
 import { buildBoard, buildCase, RECOMMENDED_DIMMS } from './layout';
 import { apply, BOARD_ASSEMBLY, boardSataUsed, drivesNeedingData, gpuSockets, isAio } from './rules';
+import { powerBudget } from './validate';
 
 /** A step is complete when `next` has nothing left to do. */
 export interface Step { id: string; level: number; next: (b: Build, k: Kit) => Action | null }
@@ -143,6 +144,90 @@ export function solve(k: Kit, level: number, start = emptyBuild()): Build {
   return b;
 }
 
+/** Tiers that are played step by step. Tiers 4 and 5 use the repair, order and examination modes. */
+export type GuidedTier = Exclude<ProgressionTier, 4 | 5>;
+export const isGuidedTier = (t: ProgressionTier | null): t is GuidedTier => t !== null && t <= 3;
+
+/** Steps that only exist in the tiers: "find it" on the finished computer, and questions with a choice of answers. */
+const quiz = (id: string, topic: string): Step => ({ id, level: 0, next: (b) => (b.ident.includes(topic) ? null : act(`ident:${topic}:${topic}`)) });
+export const TIER_STEPS: Step[] = [
+  quiz('findCase', 'case'), quiz('findBoard', 'board'), quiz('findRam', 'ram'), quiz('findDrive', 'drive'),
+  quiz('askKeep', 'keep'), quiz('askSlow', 'slow'), quiz('askBudget', 'budget'), quiz('askChain', 'chain'),
+];
+const stepById = new Map([...STEPS, ...TIER_STEPS].map((s) => [s.id, s]));
+
+/** Whole missions done by the game. The "identify" questions are left out: they teach nothing when answered for you. */
+const done = (...levels: number[]) => STEPS.filter((s) => levels.includes(s.level) && !s.id.startsWith('ident')).map((s) => `+${s.id}`);
+/**
+ * The order of work in each tier. Only the new layer is in the player's hands.
+ * "+" marks work that the game does through the same `apply`, so every tier ends with a computer that really boots.
+ */
+const PATHS: Record<GuidedTier, string[]> = {
+  0: [...done(1, 2, 3, 4, 5, 6, 7, 8), 'findCase', 'findBoard', 'findRam', 'findDrive', 'caseFan', ...done(9), 'power'],
+  1: ['case', 'board', 'esd', 'standoffs', 'identSocket', 'socketOpen', 'cpu', 'socketClose', 'dimmOpen', 'ram', 'm2', 'm2screw', 'askKeep', 'askSlow', 'tray', 'boardScrew', ...done(4, 5, 6, 7, 8, 9), 'power'],
+  2: [...done(1, 2, 3, 4, 5), 'paste', 'cooler', 'coolerTight', 'cpuFan', '+pump', 'caseFan', 'sysFan', '+covers', '+gpu', '+gpuScrew', 'askBudget', 'psu', 'psuScrew', ...done(7, 8, 9), 'inspect', 'power'],
+  3: [...done(1, 2, 3), '+m2', '+m2screw', '+drive', '+driveScrew', '+tray', '+boardScrew', ...done(6), '+psu', '+psuScrew', '+caseFan', '+sysFan', '+led', '+usb3', '+usb2', '+audio',
+    'sataData', 'sataBoard', 'sataPower', 'psuSata', 'atx24', 'eps', 'covers', 'gpu', 'gpuScrew', 'gpuPower', 'pwrSw', 'route', 'askChain', 'inspect', 'power'],
+};
+const bare = (id: string) => id.replace('+', '');
+/** Position of the first entry that still has something to do, or the length of the path when all is done. */
+const position = (b: Build, k: Kit, tier: GuidedTier) => { const i = PATHS[tier].findIndex((id) => stepById.get(bare(id))!.next(b, k) !== null); return i < 0 ? PATHS[tier].length : i; };
+
+/** The steps the player does. */
+export const ownSteps = (tier: GuidedTier) => PATHS[tier].filter((id) => !id.startsWith('+')).map((id) => stepById.get(id)!);
+export const tierStep = (b: Build, k: Kit, tier: GuidedTier): Step | null => stepById.get(bare(PATHS[tier][position(b, k, tier)] ?? '')) ?? null;
+/** Own steps behind the player. Later ones never count early, even while they have nothing to do yet. */
+export const tierDoneSteps = (b: Build, k: Kit, tier: GuidedTier) => new Set(PATHS[tier].slice(0, position(b, k, tier)).filter((id) => !id.startsWith('+')));
+
+/** Does the prepared work that comes next, up to the player's own step. Stops where the rules refuse, for the player to sort out. */
+export function settle(b: Build, k: Kit, tier: GuidedTier): { build: Build; did: string[] } {
+  const did = new Set<string>();
+  for (let i = 0; i < 200; i++) {
+    const id = PATHS[tier][position(b, k, tier)];
+    if (!id?.startsWith('+')) break;
+    const r = apply(b, stepById.get(bare(id))!.next(b, k)!);
+    if (!r.ok) break;
+    b = r.build;
+    did.add(bare(id));
+  }
+  return { build: b, did: [...did] };
+}
+
+const helped = new Map<GuidedTier, string[]>();
+/** The steps that are done for the player. Read from one run of the tier, so a step its computer has no use for (a pump on an air cooler) is never claimed. */
+export function helpedSteps(tier: GuidedTier): string[] {
+  if (!helped.has(tier)) {
+    const all = new Set<string>();
+    let { build, did } = settle(emptyBuild(), TIER_KIT, tier);
+    for (let i = 0; i < 200; i++) {
+      did.forEach((id) => all.add(id));
+      const a = tierStep(build, TIER_KIT, tier)?.next(build, TIER_KIT);
+      const r = a && !(a.t === 'act' && a.id === 'power') ? apply(build, a) : null;
+      if (!r?.ok) break;
+      ({ build, did } = settle(r.build, TIER_KIT, tier));
+    }
+    helped.set(tier, [...all].filter((id) => !PATHS[tier].includes(id)));
+  }
+  return helped.get(tier)!;
+}
+
+/** Answers of a question step. Exactly one carries the name of the question itself, like the "identify" markers. */
+const CHOICES: Record<string, string[]> = { keep: ['ram', 'drive'], slow: ['drive', 'ram'], budget: ['psu-450', 'psu-650', 'psu-850'], chain: ['drive', 'ram', 'gpu'] };
+const RIGHT: Record<string, (b: Build) => string> = {
+  keep: () => 'drive', slow: () => 'ram', chain: () => 'ram',
+  // The smallest supply that covers the recommended power of this very computer.
+  budget: (b) => CHOICES.budget.find((id) => partAs('psu', id).watts >= powerBudget(b).recommended) ?? CHOICES.budget.at(-1)!,
+};
+export const askOptions = (b: Build, q: string): { act: string; item: string }[] => (CHOICES[q] ?? []).map((item) => ({ act: `ident:${q}:${item === RIGHT[q](b) ? q : item}`, item }));
+
+/** Introduction card that belongs to a step (see TIER_CARDS). */
+export const STEP_CARD: Record<string, string> = {
+  findCase: 'case', findBoard: 'board', findRam: 'ram', findDrive: 'drive', caseFan: 'fan',
+  case: 'case', board: 'board', esd: 'esd', standoffs: 'screws', boardScrew: 'screws', identSocket: 'cpu', cpu: 'cpu', dimmOpen: 'ram', ram: 'ram', m2: 'drive', m2screw: 'screws', askKeep: 'memstore',
+  paste: 'paste', cooler: 'cooler', coolerTight: 'cooler', cpuFan: 'cooler', askBudget: 'budget', psu: 'psu',
+  sataData: 'cables', sataBoard: 'cables', sataPower: 'cables', atx24: 'cables', eps: 'cables', covers: 'gpu', gpu: 'gpu', pwrSw: 'cables', route: 'route', askChain: 'chain',
+};
+
 /** Candidate spots for the "identify" questions. */
 export function identMarkers(b: Build, want: string): { act: string; at: string }[] {
   const L = buildBoard(b);
@@ -151,6 +236,10 @@ export function identMarkers(b: Build, want: string): { act: string; at: string 
     { act: 'ident:socket:socket', at: 'cpu' }, { act: 'ident:socket:dimm', at: `ram:${L.dimms[0].id}` },
     { act: 'ident:socket:pcie', at: 'ident:pcie' }, { act: 'ident:socket:atx', at: 'ATX24' }, { act: 'ident:socket:m2', at: 'm2:M2_1' },
   ];
+  if (['case', 'board', 'ram', 'drive'].includes(want)) return [
+    ['case', 'ident:case'], ['board', 'ident:board'], ['ram', 'ram:A2'], ['drive', 'bay1'], ['cooler', 'cooler'], ['gpu', 'pcie:PCIE1'], ['psu', 'psu'],
+  ].map(([got, at]) => ({ act: `ident:${want}:${got}`, at }));
+  if (want !== 'dimm') return []; // questions are answered on a card, not in the scene
   const slots = L.dimms.map((d) => ({ act: `ident:dimm:${RECOMMENDED_DIMMS.includes(d.id) ? 'dimm' : d.id}`, at: `ram:${d.id}` }));
   return [...slots, { act: 'ident:dimm:pcie', at: 'ident:pcie' }, { act: 'ident:dimm:m2', at: 'm2:M2_1' }];
 }

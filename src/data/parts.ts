@@ -140,4 +140,47 @@ export const KITS: Kit[] = [
   { id: 'matx-amd', case: 'case-matx', board: 'mb-b550m-d4', cpu: 'cpu-5600', ram: 'ram-d4-16', m2: 'nvme-g3', sata: 'hdd-25', cooler: 'cool-tower', psu: 'psu-650', gpu: 'gpu-4060', fan: 'fan-120' },
   { id: 'itx-amd', case: 'case-itx', board: 'mb-b650i-itx', cpu: 'cpu-9800x3d', ram: 'ram-d5-32', m2: 'nvme-g4', sata: 'ssd-sata', cooler: 'cool-aio240', psu: 'psu-850', gpu: 'gpu-7800xt', fan: 'fan-120' },
 ];
-export const kit = (id: string) => KITS.find((k) => k.id === id) ?? KITS[0];
+export const kit = (id: string) => (id === TIER_KIT.id ? TIER_KIT : KITS.find((k) => k.id === id) ?? KITS[0]);
+
+/**
+ * Progression ladder. Each tier adds one layer of knowledge, from looking around (0) to the full game (5).
+ * Only the additions are written down, so a part can never disappear in a later tier.
+ */
+export type ProgressionTier = 0 | 1 | 2 | 3 | 4 | 5;
+export const TIERS: ProgressionTier[] = [0, 1, 2, 3, 4, 5];
+const TIER_PARTS: Record<Exclude<ProgressionTier, 5>, string[]> = {
+  0: ['case-atx', 'mb-z790-atx', 'ram-d5-16', 'ssd-sata', 'fan-120'],
+  1: ['cpu-14600k', 'nvme-g4', 'standoffs', 'screw-632', 'screw-m2'],
+  2: ['cool-tower', 'cool-stock-intel', 'paste', 'fan-140', 'psu-450', 'psu-650', 'psu-850', 'cb-cpufan', 'cb-sysfan'],
+  3: ['gpu-3050', 'gpu-4060', 'screw-m3', 'cb-atx24', 'cb-eps', 'cb-pcie8', 'cb-satadata', 'cb-satapwr', 'cb-pwrsw'],
+  // Everything the broken computers of this tier are made of, so that whatever is taken out can be put back.
+  4: ['case-matx', 'mb-b550m-d4', 'cpu-5600', 'ram-d4-16', 'nvme-g3', 'hdd-25', 'gpu-4070s', 'cb-pcie16', 'cb-led', 'cb-usb3', 'cb-usb2', 'cb-audio'],
+};
+/** The catalogue of a tier: everything from the tiers below plus its own additions. Tier 5 is the whole catalogue. */
+export function partsForTier(tier: ProgressionTier): Part[] {
+  if (tier === 5) return PARTS;
+  const ids = new Set(TIERS.filter((t) => t <= tier).flatMap((t) => TIER_PARTS[t as Exclude<ProgressionTier, 5>]));
+  return PARTS.filter((p) => ids.has(p.id));
+}
+/** Parts that appear for the first time in this tier. */
+export const newParts = (tier: ProgressionTier): Part[] => {
+  const before = new Set(tier === 0 ? [] : partsForTier((tier - 1) as ProgressionTier));
+  return partsForTier(tier).filter((p) => !before.has(p));
+};
+/** One affordable computer that grows through tiers 0 to 3. The 450 W supply is too tight for it on purpose. */
+export const TIER_KIT: Kit = { id: 'path', case: 'case-atx', board: 'mb-z790-atx', cpu: 'cpu-14600k', ram: 'ram-d5-16', m2: 'nvme-g4', sata: 'ssd-sata', cooler: 'cool-tower', psu: 'psu-650', gpu: 'gpu-4060', fan: 'fan-120' };
+
+/** Short introduction cards (function, place, common mistake), listed in the tier where the idea is new. */
+export const TIER_CARDS: Record<ProgressionTier, string[]> = {
+  0: ['case', 'board', 'ram', 'drive', 'fan'],
+  1: ['esd', 'cpu', 'screws', 'memstore'],
+  2: ['paste', 'cooler', 'budget', 'psu'],
+  3: ['cables', 'gpu', 'route', 'chain'],
+  4: ['symptom'],
+  5: ['order', 'faults', 'grade'],
+};
+/** The card that introduces a part. */
+export const CARD_OF: Record<Cat, string> = {
+  case: 'case', board: 'board', cpu: 'cpu', ram: 'ram', m2: 'drive', sata: 'drive', gpu: 'gpu', psu: 'psu',
+  cooler: 'cooler', paste: 'paste', fan: 'fan', fastener: 'screws', cable: 'cables',
+};

@@ -1,6 +1,7 @@
 import type { Action, Build, FF, Params, Result, Tone } from './types';
 import { CONNECTORS, part, partAs, PARTS } from '../data/parts';
 import { buildBoard, buildCase, m2Covered, RECOMMENDED_DIMMS } from './layout';
+import { powerBudget } from './validate';
 
 /** Pseudo item: the motherboard that is already on the bench, with whatever is installed on it. */
 export const BOARD_ASSEMBLY = 'board-assembly';
@@ -265,12 +266,20 @@ export function availableActs(b: Build): string[] {
   return out;
 }
 
+/** What the player pointed at or chose, with the numbers of this very build, for the explanation. */
+function answer(b: Build, got: string): Params {
+  const { total, recommended } = powerBudget(b);
+  const hit = installedKeys(b).find((x) => (got === 'drive' ? ['bay1', 'm2'] : [got]).includes(x.key.split(':')[0]));
+  const item = hit?.item ?? got;
+  return { item, part: PARTS.find((p) => p.id === item)?.cat ?? got, w: total, rec: recommended };
+}
+
 function act(b: Build, id: string): Result {
   const n = clone(b);
   if (id === 'inspect') { n.inspected = true; return res(n, 'good', 'inspected'); }
   if (id.startsWith('ident:')) {
     const [, want, got] = id.split(':');
-    if (want !== got) return res(b, 'bad', `ident.${want}`);
+    if (want !== got) return res(b, 'bad', `ident.${want}`, answer(b, got));
     n.ident = [...new Set([...b.ident, want])];
     return res(n, 'good', `identOk.${want}`);
   }

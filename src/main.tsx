@@ -13,6 +13,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { useGame } from './store/game';
 import { useT } from './ui/common';
 import { Home, Settings, Setup } from './ui/Menus';
+import { Tiers } from './ui/Tiers';
 import { setAudio } from './audio/audio';
 
 const fonts = Promise.all(['600 24px "IBM Plex Sans Condensed"', '500 16px "IBM Plex Sans"'].map((f) => document.fonts.load(f))).catch(() => undefined);
@@ -49,7 +50,7 @@ function App() {
   if (!gl) return <Crash text={T.ui.webgl} />;
   return <Guard fallback={<Crash text={T.ui.crash} />}>
     <Suspense fallback={<Loading />}>
-      {screen === 'home' && <Home />}{screen === 'setup' && <Setup />}{screen === 'game' && <Game />}{screen === 'academy' && <Academy />}
+      {screen === 'home' && <Home />}{screen === 'setup' && <Setup />}{screen === 'tiers' && <Tiers />}{screen === 'game' && <Game />}{screen === 'academy' && <Academy />}
     </Suspense>
     {/* The workbench has priority: thumbnails wait until it is on screen. */}
     {(screen !== 'game' || ready) && <Guard fallback={null}><Suspense fallback={null}><Thumbs /></Suspense></Guard>}

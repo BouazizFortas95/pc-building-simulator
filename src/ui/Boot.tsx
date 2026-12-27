@@ -5,6 +5,7 @@ import { part, partAs } from '../data/parts';
 import { sfx } from '../audio/audio';
 import { Icon, useT } from './common';
 import { Explain } from './Hud';
+import { BootChain } from './Tiers';
 
 type Phase = 'spin' | 'post' | 'bios' | 'os' | 'fail';
 
@@ -31,7 +32,9 @@ export function Boot() {
 
   if (phase === 'spin') return <div data-panel className="absolute inset-x-0 bottom-3 z-30 flex justify-center"><button className="btn" onClick={() => setPhase(boot.display ? 'post' : 'fail')}>{T.ui.skip}</button></div>;
   const errors = errorsOf(s.build);
-  const secret = s.mode === 'exam' || s.mode === 'trouble';
+  const secret = !s.showHints;
+  // A repair is about finding the cause, so there the chain is the hint and the cause stays folded.
+  const repair = s.mode === 'trouble';
   return <div data-panel role="dialog" aria-modal="true" aria-label={T.ui.monitor} className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/60 p-3">
     <div className="rise w-full max-w-2xl">
       <div className="overflow-hidden rounded-xl border-[10px] border-[#0a0b0c] bg-black" dir="ltr">
@@ -46,14 +49,15 @@ export function Boot() {
         </div>
       </div>
       <div className="mx-auto h-4 w-24 bg-[#0a0b0c]" /><div className="mx-auto mb-3 h-2 w-52 rounded-full bg-[#0a0b0c]" />
-      {phase === 'bios' && (errors.length ? <div className="panel rounded-xl border-2 border-wait p-4"><p className="mb-3 font-semibold text-wait">{T.ui.bootOkErr}</p>{!secret && <Explain code={errors[0].code} p={errors[0].p} />}<button className="btn-main mt-4 w-full" onClick={endBoot}>{T.ui.backToBench}</button></div>
+      {phase === 'bios' && (errors.length ? <div className="panel rounded-xl border-2 border-wait p-4"><p className="mb-3 font-semibold text-wait">{T.ui.bootOkErr}</p>{!secret && !repair && <Explain code={errors[0].code} p={errors[0].p} />}<button className="btn-main mt-4 w-full" onClick={endBoot}>{T.ui.backToBench}</button></div>
         : <button autoFocus className="btn-main w-full" onClick={() => { sfx('click'); setPhase('os'); }}>{T.ui.exitBios}</button>)}
       {phase === 'post' && <button className="btn w-full" onClick={() => { setN(lines.length); setPhase(boot.ok ? 'bios' : 'fail'); }}>{T.ui.skip}</button>}
       {phase === 'fail' && boot.fail && <div className="panel rounded-xl border-2 border-bad p-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-bad"><Icon n="warn" />{T.ui.bootFailed}: {T.boot[boot.fail][0]}</h2>
         <p className="mt-1 text-[15px]">{T.boot[boot.fail][1]}</p>
         <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-mute"><span>{T.ui.debugLeds}</span>{['CPU', 'DRAM', 'VGA', 'BOOT'].map((l) => <span key={l} className={`flex items-center gap-1.5 font-semibold ${boot.led === l ? 'text-bad' : ''}`}><span className={`size-2.5 rounded-full ${boot.led === l ? 'bg-bad' : 'bg-line'}`} />{l}</span>)}</div>
-        {!secret && boot.causes[0] && <details className="mt-3 border-t border-line pt-3" open><summary className="mb-2 cursor-pointer text-sm font-semibold">{T.ui.cause}</summary><Explain code={boot.causes[0]} p={errors.find((e) => e.code === boot.causes[0])?.p ?? {}} /></details>}
+        {!secret && s.tier !== null && <div className="mt-4 border-t border-line pt-3"><BootChain fail={boot.fail} /></div>}
+        {!secret && boot.causes[0] && <details className="mt-3 border-t border-line pt-3" open={!repair}><summary className="mb-2 cursor-pointer text-sm font-semibold">{T.ui.cause}</summary><Explain code={boot.causes[0]} p={errors.find((e) => e.code === boot.causes[0])?.p ?? {}} /></details>}
         <button autoFocus className="btn-main mt-4 w-full" onClick={endBoot}>{T.ui.backToBench}</button>
       </div>}
     </div>

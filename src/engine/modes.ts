@@ -1,6 +1,6 @@
-import type { Action, Build } from './types';
-import { kit, partAs, type Kit } from '../data/parts';
-import { solve } from './steps';
+import type { Action, Build, Result, SessionRules } from './types';
+import { kit, partAs, type Kit, type ProgressionTier } from '../data/parts';
+import { solve, STEP_CARD } from './steps';
 import { errorsOf } from './validate';
 
 export type Mode = 'guided' | 'free' | 'challenge' | 'trouble' | 'exam';
@@ -66,6 +66,45 @@ export function scenarioBuild(id: string, rnd: () => number = Math.random): { bu
   if (!errorsOf(build).length) throw new Error(`Scenario ${id} has no fault`);
   return { build, kitId };
 }
+
+/** The original modes. Their behaviour does not depend on the tiers. */
+const MODE_RULES: Record<Mode, Omit<SessionRules, 'tier'>> = {
+  guided: { strictCatalog: false, scoringEnabled: true, showHints: true },
+  free: { strictCatalog: false, scoringEnabled: true, showHints: true },
+  challenge: { strictCatalog: false, scoringEnabled: true, showHints: true },
+  trouble: { strictCatalog: false, scoringEnabled: true, showHints: false },
+  exam: { strictCatalog: false, scoringEnabled: true, showHints: false },
+};
+/** Tiers 0 to 3 only explain. Tier 4 counts mistakes but still helps. Tier 5 is the full game, unchanged. */
+export function rulesFor(mode: Mode, tier: ProgressionTier | null): SessionRules {
+  const base = { ...MODE_RULES[mode], tier };
+  if (tier === null || tier === 5) return base;
+  return { ...base, strictCatalog: true, showHints: true, scoringEnabled: tier === 4 };
+}
+/** What can be started in each tier. */
+export const TIER_PLAY: Record<ProgressionTier, { mode: Mode; ref: string }[]> = {
+  0: [{ mode: 'guided', ref: '' }], 1: [{ mode: 'guided', ref: '' }], 2: [{ mode: 'guided', ref: '' }], 3: [{ mode: 'guided', ref: '' }],
+  4: ['silent', 'memory', 'hot'].map((ref) => ({ mode: 'trouble' as const, ref })),
+  5: [...ORDERS.map((o) => ({ mode: 'challenge' as const, ref: o.id })), { mode: 'trouble', ref: 'random' }, ...ORDERS.map((o) => ({ mode: 'exam' as const, ref: o.id }))],
+};
+/** Introduction cards that belong to what is on the bench now, in reading order. `step` is the current guided step. */
+export const introCards = (tier: ProgressionTier | null, mode: Mode, step: string | null): string[] => {
+  if (tier === null) return [];
+  if (tier <= 3) return step && STEP_CARD[step] ? [STEP_CARD[step]] : [];
+  return tier === 4 ? ['symptom'] : mode === 'trouble' ? ['faults'] : mode === 'exam' ? ['order', 'grade'] : ['order'];
+};
+/** Mistakes that one answer of the rules adds. Refusals about the order of removal never counted. */
+export const mistakeCost = (r: Pick<Result, 'ok' | 'code'>, rules: Pick<SessionRules, 'scoringEnabled'>) =>
+  (!r.ok && rules.scoringEnabled && !['removeBlocked', 'notNow'].includes(r.code) ? 1 : 0);
+/** Countdown in seconds, 0 for none. */
+export const timeLimit = (mode: Mode, ref: string, rules: Pick<SessionRules, 'scoringEnabled'>) => (mode === 'challenge' && rules.scoringEnabled ? order(ref).minutes * 60 : 0);
+
+/** Tier 4 is finished when its three computers run again, tier 5 with a passed examination. `best` holds the saved results. */
+export const PASS = 60;
+export const tierPassed = (tier: ProgressionTier, best: Record<string, number>) =>
+  tier === 4 ? TIER_PLAY[4].every((p) => best[`trouble:${p.ref}`]) : tier === 5 && ORDERS.some((o) => (best[`exam:${o.id}`] ?? 0) >= PASS);
+/** Reached by finishing the tier below. Only a recommendation: every tier can be started directly. */
+export const tierReached = (tier: ProgressionTier, finished: number[]) => tier === 0 || finished.includes(tier) || finished.includes(tier - 1);
 
 /** Best-practice order: the first milestone should come before the second. */
 export const ORDER_RULES: [string, string][] = [

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../store/game';
-import { GROUPS, groupOf, kit, part, PARTS, type Group } from '../data/parts';
+import { GROUPS, groupOf, kit, part, PARTS, partsForTier, type Group } from '../data/parts';
 import { LEVEL_GROUPS } from '../engine/steps';
 import { BOARD_ASSEMBLY, installedKeys } from '../engine/rules';
-import { keyName } from '../i18n';
+import { fill, keyName } from '../i18n';
 import { startDrag } from '../scene/stage';
 import { brief, Icon, Thumb, useItem, useT } from './common';
 
@@ -16,7 +16,8 @@ export function Inventory() {
   const [tab, setTab] = useState<Group | 'installed'>('chassis');
   const act = step?.next(s.build, kit(s.kitId)) ?? null;
   const want = act?.t === 'place' && act.item !== BOARD_ASSEMBLY ? act.item : null;
-  const groups = GROUPS.filter((g) => !guided || LEVEL_GROUPS[s.level].includes(g.id) || (want && groupOf(part(want).cat) === g.id));
+  const shelf = s.strictCatalog && s.tier !== null ? partsForTier(s.tier) : PARTS;
+  const groups = GROUPS.filter((g) => s.tier !== null ? shelf.some((p) => groupOf(p.cat) === g.id) : !guided || LEVEL_GROUPS[s.level].includes(g.id) || (want && groupOf(part(want).cat) === g.id));
   const wantGroup = want ? groupOf(part(want).cat) : null;
   // Open the drawer that the current step needs.
   useEffect(() => { if (wantGroup) setTab(wantGroup); }, [wantGroup, step?.id]);
@@ -27,7 +28,7 @@ export function Inventory() {
     const el = want && list.current?.querySelector(`[data-item="${want}"]`);
     if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); else list.current?.scrollTo({ top: 0, left: 0 });
   }, [want, active]);
-  const items = active === 'installed' ? [] : PARTS.filter((p) => groupOf(p.cat) === active);
+  const items = active === 'installed' ? [] : shelf.filter((p) => groupOf(p.cat) === active);
   const keys = installedKeys(s.build);
 
   return <section data-panel aria-label={T.ui.inventory} className="panel flex min-h-0 min-w-0 flex-col border-line [grid-area:parts] max-md:border-t md:flex-row md:border-e">
@@ -37,6 +38,7 @@ export function Inventory() {
     </div>
     <div ref={list} role="tabpanel" className="flex min-h-0 min-w-0 flex-1 gap-1.5 overflow-auto p-1.5 max-md:h-[112px] md:flex-col">
       {items.map((p) => <Card key={p.id} id={p.id} title={name(p.id)} sub={brief(p, T)} star={want === p.id} />)}
+      {active !== 'installed' && s.strictCatalog && <div className="flex shrink-0 flex-col justify-center gap-1.5 p-2 text-xs text-mute max-md:w-44"><span>{fill(T.ui.tShelf, { n: s.tier! })}</span><button className="btn text-start text-[13px]!" onClick={() => useGame.getState().openCatalog()}>{T.ui.tFull}</button></div>}
       {active === 'installed' && (keys.length ? keys.map((k) => <button key={k.key} onClick={() => useGame.getState().set({ info: k, card: null })} className="flex shrink-0 items-center gap-3 rounded-lg p-2 text-start hover:bg-raise max-md:w-52">
         <Thumb id={k.item} className="size-11 shrink-0" /><span className="min-w-0">{/* English names keep their beginning when shortened in the Arabic layout. */}<span dir="auto" className="block truncate text-sm font-medium rtl:text-right">{name(k.item)}</span><span className="block truncate text-xs text-mute">{keyName(lang, k.key)}</span></span>
       </button>) : <p className="p-3 text-sm text-mute">{T.ui.installedNone}</p>)}

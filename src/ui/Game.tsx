@@ -8,6 +8,7 @@ import { ErrorCard, HeldBar, InfoCard, MissionPanel, Report, Toast, TopBar, View
 import { Boot } from './Boot';
 import { useT } from './common';
 import { Outcome, Pause } from './Menus';
+import { IntroCard } from './Tiers';
 
 const useWide = () => {
   const q = '(min-width: 1180px)';
@@ -33,14 +34,14 @@ export default function Game() {
       const g = useGame.getState();
       if (g.paused || g.settings || g.status !== 'play' || g.info || g.report) return;
       if (e.key.toLowerCase() === 'r' || e.key === 'ق') g.rotate();
-      if (e.key === 'Escape') { if (g.held) g.hold(null); else if (g.card) g.set({ card: null }); else g.set({ paused: true }); }
+      if (e.key === 'Escape') { if (g.held) g.hold(null); else if (g.card) g.set({ card: null }); else if (g.intro) g.closeIntro(); else g.set({ paused: true }); }
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, []);
   // Guided mode: bring the camera to the place where the next step happens.
   useEffect(() => {
     if (!autoCam || !target || status !== 'play') return;
-    const t = setTimeout(() => useGame.getState().look(target === 'inspect' || target === 'power' ? 'in' : target.startsWith('ident') ? 'bench' : target), 650);
+    const t = setTimeout(() => useGame.getState().look(target === 'inspect' || target === 'power' ? 'in' : target.startsWith('ident') ? (useGame.getState().session?.build.board?.loc !== 'case' ? 'bench' : target.startsWith('ident:case') ? 'over' : 'in') : target), 650);
     return () => clearTimeout(t);
   }, [step?.id, target, autoCam, status]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => useGame.setState({ toast: null }), 4200); return () => clearTimeout(t); }, [toast]);
@@ -53,7 +54,7 @@ export default function Game() {
       {!ready && <div role="status" className="absolute inset-0 z-30 grid place-content-center justify-items-center gap-4 bg-[#24272c]"><span className="size-9 animate-spin rounded-full border-4 border-line border-t-bone" /><p className="text-mute">{T.ui.loading}</p></div>}
       <Markers />
       {!wide && status === 'play' && <MissionPanel floating />}
-      <ViewBar /><HeldBar /><Toast /><ErrorCard />
+      <ViewBar /><HeldBar />{status === 'play' && <IntroCard />}<Toast /><ErrorCard />
       {status === 'boot' && <Boot />}
     </div>
     {wide && <MissionPanel floating={false} />}

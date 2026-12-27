@@ -1,3 +1,5 @@
+import type { ProgressionTier } from '../data/parts';
+
 export type Socket = 'LGA1700' | 'LGA1851' | 'AM4' | 'AM5';
 export type FF = 'ATX' | 'mATX' | 'ITX';
 export type RamType = 'DDR4' | 'DDR5';
@@ -61,6 +63,17 @@ export type Action =
 
 /** 'error' = mandatory installation rule, 'warning' = best practice. */
 export interface Issue { code: string; sev: 'error' | 'warning'; p: Params }
+
+/** How strict a session is. The original modes have no tier. */
+export interface SessionRules {
+  tier: ProgressionTier | null;
+  /** the shelf only shows the parts of the tier */
+  strictCatalog: boolean;
+  /** alerts count as mistakes; when false they only explain */
+  scoringEnabled: boolean;
+  /** a failed boot names its cause and the boot chain is shown */
+  showHints: boolean;
+}
 
 export const emptyBuild = (): Build => ({
   esd: false, caseId: null, standoffs: null, board: null, socketOpen: false, cpu: null, paste: false,

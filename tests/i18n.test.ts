@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import en from '../src/i18n/en';
 import ar from '../src/i18n/ar';
-import { STEPS } from '../src/engine/steps';
+import { askOptions, STEPS, TIER_STEPS } from '../src/engine/steps';
+import { emptyBuild } from '../src/engine/types';
+import { BOOT_CHAIN } from '../src/engine/boot';
 import { ORDERS, SCENARIOS } from '../src/engine/modes';
-import { KITS, PARTS } from '../src/data/parts';
+import { CARD_OF, KITS, PARTS, TIER_CARDS, TIERS } from '../src/data/parts';
 
 const flat = (o: unknown, p = ''): [string, string][] => typeof o === 'string' ? [[p, o]] : Object.entries(o as object).flatMap(([k, v]) => flat(v, `${p}/${k}`));
 
@@ -29,4 +31,22 @@ it('steps, kits, orders, scenarios and part topics have text', () => {
   for (const o of ORDERS) expect(en.orders[o.id]).toBeTruthy();
   for (const s of SCENARIOS) expect(en.scenarios[s.id]).toBeTruthy();
   for (const p of PARTS) expect(en.topics[p.cat], p.cat).toHaveLength(6);
+});
+it('tiers, introduction cards and tier questions have text in both languages', () => {
+  for (const D of [en, ar]) {
+    expect(D.tiers).toHaveLength(TIERS.length);
+    for (const t of D.tiers) expect(t.filter(Boolean)).toHaveLength(5);
+    const cards = TIERS.flatMap((t) => TIER_CARDS[t]);
+    for (const c of [...cards, ...Object.values(CARD_OF)]) expect(D.cards[c]?.filter(Boolean), c).toHaveLength(4);
+    expect(Object.keys(D.cards).sort()).toEqual([...cards].sort());
+    for (const s of BOOT_CHAIN) expect(D.chain[s.id], s.id).toBeTruthy();
+    for (const s of TIER_STEPS) {
+      const a = s.next(emptyBuild(), KITS[0]);
+      const q = a?.t === 'act' ? a.id.split(':')[1] : '';
+      expect(D.steps[s.id]?.filter(Boolean), s.id).toHaveLength(3);
+      expect(D.err[`ident.${q}`]?.filter(Boolean), q).toHaveLength(4);
+      expect(D.ok[`identOk.${q}`], q).toBeTruthy();
+      for (const o of askOptions(emptyBuild(), q)) expect(D.answers[o.item] ?? PARTS.find((p) => p.id === o.item)?.name, o.item).toBeTruthy();
+    }
+  }
 });
